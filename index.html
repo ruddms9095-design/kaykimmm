@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚙️ 🏠 기가막힌 모둠 구성기</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0f766e', /* Teal 700 */
+                        primaryHover: '#0d5e58',
+                        secondary: '#4f46e5', /* Indigo 600 */
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Gothic+A1:wght@300;400;500;700;800&display=swap');
+        body {
+            font-family: 'Gothic A1', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* 프린트 스타일 */
+        @media print {
+            .no-print { display: none !important; }
+            .print-card {
+                border: 2px solid #000 !important;
+                box-shadow: none !important;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col">
+
+    <!-- 헤더 영역 -->
+    <header class="bg-gradient-to-r from-teal-700 to-indigo-700 text-white shadow-lg no-print">
+        <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white text-teal-700 p-2.5 rounded-xl shadow-inner font-bold text-2xl">
+                    ⚙️🏠
+                </div>
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight">기가막힌 모둠 구성기</h1>
+                    <p class="text-xs text-teal-100 mt-0.5">중학교 기술·가정 실습 맞춤형 스마트 모둠 배치 프로그램</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="bg-white/20 text-xs px-3 py-1.5 rounded-full font-medium">🏫 교사용 실습 도구 v1.6</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 왼쪽: 설정 및 입력 판넬 (No Print) -->
+        <section class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col gap-5 h-fit no-print">
+            
+            <!-- 학생 입력 영역 -->
+            <div>
+                <div class="flex justify-between items-center mb-2">
+                    <label class="block text-sm font-bold text-slate-700">👤 학생 명단 입력</label>
+                    <div class="flex gap-1.5">
+                        <button onclick="loadSample(1)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-md transition font-medium">공학 예시</button>
+                        <button onclick="loadSample(2)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-md transition font-medium">단성 예시</button>
+                        <button onclick="clearStudents()" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 px-2 rounded-md transition">초기화</button>
+                    </div>
+                </div>
+                <textarea id="rawInput" class="w-full h-44 p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none text-sm leading-relaxed transition resize-none" 
+                    placeholder="여기에 학생 명단을 입력하세요.&#10;구분: 줄바꿈, 쉼표, 공백&#10;&#10;💡 성별 균등 배정을 원하시면 이름 뒤에 (남), (여)를 적어주세요.&#10;예) 홍길동(남) 성춘향(여) 이순신"></textarea>
+                <div class="flex justify-between items-center mt-2 text-xs text-slate-500">
+                    <span id="studentCountBadge">입력된 학생 수: <strong class="text-teal-600">0</strong>명</span>
+                    <span>(남학생: <span id="maleCount" class="font-bold text-blue-500">0</span> / 여학생: <span id="femaleCount" class="font-bold text-rose-500">0</span>)</span>
+                </div>
+            </div>
+
+            <hr class="border-slate-100">
+
+            <!-- 기본 배치 설정 -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1.5">👥 모둠 구성 기준</label>
+                    <select id="groupCriteria" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:ring-2 focus:ring-teal-500 outline-none" onchange="toggleCriteriaLabel()">
+                        <option value="groupCount">목표 모둠 개수</option>
+                        <option value="memberCount">모둠별 학생 수</option>
+                    </select>
+                </div>
+                <div>
+                    <label id="criteriaValueLabel" class="block text-sm font-bold text-slate-700 mb-1.5">🎯 목표 모둠 수</label>
+                    <input type="number" id="criteriaValue" min="1" value="6" class="w-full p-2 border border-slate-300 rounded-lg text-sm text-center focus:ring-2 focus:ring-teal-500 outline-none">
+                </div>
+            </div>
+
+            <!-- 스마트 세부 옵션 -->
+            <div class="bg-slate-50 p-4 rounded-xl space-y-3.5 border border-slate-100">
+                <h3 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">🌟 스마트 옵션 설정</h3>
+                
+                <!-- 성비 균형 -->
+                <div class="flex items-center justify-between">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-bold text-slate-700">⚖️ 남녀 성비 균등 배정</span>
+                        <span class="text-xxs text-slate-400">성별 정보가 입력된 학생 대상 균등 배정</span>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="balanceGender" checked class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600"></div>
+                    </label>
+                </div>
+
+                <!-- 실습 모드 역할 배분 -->
+                <div class="space-y-2">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-bold text-slate-700">🍽️ 실습 모둠 역할 부여</span>
+                        <span class="text-xxs text-slate-400">모둠 내에서 자동으로 역할을 분배합니다</span>
+                    </div>
+                    <select id="roleTemplate" class="w-full p-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-teal-500 outline-none" onchange="handleRoleTemplateChange()">
+                        <option value="none">사용 안 함 (역할 배정 없음)</option>
+                        <option value="home">🍳 가정 실습 (조리/식품/안전) 템플릿</option>
+                        <option value="tech">🔨 기술 실습 (제조/발명/공구) 템플릿</option>
+                        <option value="info">💻 정보기술 실습 (기획/코딩/디자인) 템플릿</option>
+                        <option value="custom">✍️ 사용자 정의 (직접 편집 및 추가)</option>
+                    </select>
+                    
+                    <!-- 역할 상세 입력 영역 (동적 표시) -->
+                    <div id="roleCustomContainer" class="hidden mt-2 bg-white p-3 rounded-lg border border-slate-200 space-y-1.5 transition-all">
+                        <label class="block text-xxs font-extrabold text-teal-700 uppercase">📋 세부 역할 편집 (한 줄에 하나씩)</label>
+                        <textarea id="customRolesInput" class="w-full h-28 p-2 border border-slate-300 rounded-md text-xs leading-relaxed focus:ring-1 focus:ring-teal-500 focus:border-teal-500 outline-none resize-none font-mono" placeholder="예:&#10;역할A (상세 설명)&#10;역할B (상세 설명)"></textarea>
+                        <span class="text-[10px] text-slate-400 leading-tight block">💡 모둠원 수보다 역할 개수가 적으면 위에서부터 교사 정의 역할이 순환 배정됩니다.</span>
+                    </div>
+                </div>
+
+                <!-- 기피 학생 목록 지정 -->
+                <div>
+                    <div class="flex flex-col mb-1.5">
+                        <span class="text-sm font-bold text-slate-700">🚫 기피 학생 지정 (분리 배정)</span>
+                        <span class="text-xxs text-slate-400">서로 같은 조가 되지 않도록 격리할 이름들</span>
+                    </div>
+                    <input type="text" id="exclusionInput" class="w-full p-2 border border-slate-300 rounded-lg text-xs placeholder-slate-400 focus:ring-2 focus:ring-teal-500 outline-none" 
+                        placeholder="예) 홍길동-이몽룡, 성춘향-심청이 (하이픈 연결, 쉼표 구분)">
+                </div>
+            </div>
+
+            <!-- 생성 버튼 -->
+            <button onclick="buildGroups()" class="w-full bg-gradient-to-r from-teal-600 to-teal-800 hover:from-teal-700 hover:to-teal-900 text-white font-bold py-3.5 px-4 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 transform hover:-translate-y-0.5 text-center flex items-center justify-center gap-2">
+                🎲 랜덤 모둠 조합 생성하기
+            </button>
+        </section>
+
+        <!-- 오른쪽: 결과 영역 -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- 작업 툴바 및 안내 메시지 -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col gap-4">
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-lg font-extrabold text-slate-800">📋 모둠 편성 결과</h2>
+                        <span id="groupTotalBadge" class="hidden bg-teal-50 text-teal-700 text-xs font-bold px-2.5 py-0.5 rounded-full border border-teal-100">0개 모둠</span>
+                    </div>
+                    
+                    <!-- 결과 제어 툴 (그룹 생성 후에 노출) -->
+                    <div id="resultTools" class="hidden flex items-center gap-1.5 no-print">
+                        <button onclick="copyToClipboard()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1">
+                            📋 텍스트 복사
+                        </button>
+                        <button onclick="exportToCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1">
+                            💾 CSV 다운로드
+                        </button>
+                        <button onclick="window.print()" class="bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1">
+                            🖨️ 인쇄하기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 드래그/클릭 스왑 가이드 메시지 (그룹 존재할 때만 표시) -->
+                <div id="swapGuide" class="hidden bg-indigo-50 border border-indigo-100 text-indigo-900 rounded-xl p-3.5 text-xs flex items-start gap-2.5">
+                    <span class="text-base">💡</span>
+                    <div>
+                        <p class="font-bold">원터치 수동 변경 기능 활성화!</p>
+                        <p class="text-indigo-700 mt-0.5">서로 바꾸고 싶은 두 명의 학생 이름을 연속으로 터치/클릭하면 즉시 맞바꿀 수 있습니다. 실습 전 미세 조정에 유용합니다.</p>
+                    </div>
+                </div>
+
+                <!-- 미생성 상태 안내 판넬 -->
+                <div id="emptyPanel" class="py-12 flex flex-col items-center justify-center text-center">
+                    <div class="text-5xl mb-4 text-slate-300">👥⚡️</div>
+                    <p class="text-slate-500 font-medium">왼쪽에서 학생 명단을 입력하고 설정값을 맞춘 뒤<br><strong class="text-teal-600">"랜덤 모둠 조합 생성하기"</strong> 버튼을 눌러주세요!</p>
+                </div>
+
+                <!-- 뷰 전환 탭 (그룹 생성 시 노출) -->
+                <div id="viewTabs" class="hidden border-b border-slate-100 no-print">
+                    <nav class="flex gap-4" aria-label="Tabs">
+                        <button onclick="switchView('card')" id="tabBtn-card" class="border-b-2 border-teal-600 text-teal-600 py-2.5 px-1 font-bold text-sm flex items-center gap-1.5">
+                            🗂️ 일반 카드뷰
+                        </button>
+                        <button onclick="switchView('layout')" id="tabBtn-layout" class="border-b-2 border-transparent text-slate-500 hover:text-slate-700 py-2.5 px-1 font-bold text-sm flex items-center gap-1.5">
+                            🏫 실습실 좌석 배치뷰
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- 실제 결과 표시 컨테이너 -->
+                <div id="view-card" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- 일반 카드 모둠 결과 동적 렌더링 -->
+                </div>
+
+                <!-- 실습실 레이아웃 구조 뷰 -->
+                <div id="view-layout" class="hidden space-y-4">
+                    <div class="flex items-center justify-between bg-slate-50 p-3.5 rounded-xl border border-slate-200/60 text-xs no-print">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-700">🪟 실습실 전면 (칠판/교탁 위치)</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span>가로 배치 줄 수:</span>
+                            <select id="layoutCols" onchange="renderLayoutView()" class="p-1 border border-slate-300 rounded bg-white text-xs">
+                                <option value="2">2열 테이블</option>
+                                <option value="3" selected>3열 테이블</option>
+                                <option value="4">4열 테이블</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div id="layoutGrid" class="grid gap-6 p-4 bg-slate-100/50 rounded-2xl border border-slate-200/30">
+                        <!-- 가구 배치 그리드 형태 렌더링 -->
+                    </div>
+                    <div class="text-center py-2 text-xs text-slate-400 border-t border-slate-100 font-bold uppercase tracking-wider">
+                        🚪 실습실 뒷문 방향
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 알림창 / 메시지 알림 박스 (브라우저 Alert 금지 수칙 준수) -->
+    <div id="customAlert" class="hidden fixed bottom-6 right-6 z-50 bg-slate-900 text-white rounded-xl shadow-xl py-3.5 px-5 text-sm flex items-center gap-2 border border-slate-800 transition-all duration-300">
+        <span id="alertIcon">✨</span>
+        <span id="alertMessage">알림 내용이 노출됩니다.</span>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="bg-slate-900 text-slate-500 py-6 mt-12 text-center text-xs border-t border-slate-800 no-print">
+        <p class="mb-1">⚙️ 기술·가정 교실 수업 지원용 오픈 소프트웨어</p>
+        <p>상업적 목적 배포 불가 | 학교 현장 및 교실에서의 교육용 자유 이용 권장</p>
+    </footer>
+
+    <!-- 자바스크립트 로직 -->
+    <script>
+        // 전역 상태 변수들
+        let studentList = [];
+        let generatedGroups = [];
+        let selectedStudentForSwap = null; // 스왑(스위칭) 대기 중인 학생
+        let activeTab = 'card'; // 'card' 또는 'layout'
+
+        // 역할 템플릿 사전데이터
+        const PRESET_ROLES = {
+            home: [
+                "🍳 모둠장 (위생·안전 수칙 관리)", 
+                "⚖️ 도구계량 (식재료 계량 및 계량 도구 관리)", 
+                "🔥 메인쿡 (조리 주도 및 가스/화력 컨트롤)", 
+                "🥕 서브쿡 (식재료 세척/컷팅 및 보조 조리)", 
+                "🧼 위생정리 (조리대 정리 및 식기 세척)"
+            ],
+            tech: [
+                "🔨 모둠장 (기획 총괄 및 진척도 조율)", 
+                "🛡️ 안전지킴이 (공구 안전 수칙 준수 검사 및 공구 수납)", 
+                "📏 정밀가공 (설계도 분석 및 자재 치수 마킹)", 
+                "🔧 제작제조 (목공/로봇 부품 실질적 조립 및 연결)", 
+                "🧹 마무리정리 (사포질/다듬질 및 작업 공간 정돈)"
+            ],
+            info: [
+                "💻 팀장 (기획 및 피드백 주도)", 
+                "💡 메인 프로그래머 (구현 및 핵심 논리 작성)", 
+                "🎨 UI/UX 디자이너 (레이아웃 조율 및 그래픽 요소 설계)", 
+                "🔍 테스터 (동작 테스트 및 오류 디버깅)", 
+                "📝 서기 (실습 일지 기록 및 발표 정리)"
+            ],
+            custom: [
+                "👑 모둠 이끄미",
+                "📝 활동 기록이",
+                "🔧 재료 및 정리 도우미",
+                "⏱️ 시간 조절 및 안전지킴이"
+            ]
+        };
+
+        // 페이지 로드 시 실시간 분석 이벤트 리스너
+        document.getElementById('rawInput').addEventListener('input', analyzeInput);
+
+        // 예시 데이터 로드 기능
+        function loadSample(type) {
+            let sampleText = "";
+            if (type === 1) {
+                // 공학 예시 데이터
+                sampleText = "강백호(남) 서태웅(남) 송태섭(남) 정대만(남) 채치수(남)\n소연(여) 채아라(여) 한나(여) 김덕규(남) 변덕규(남)\n윤대협(남) 안경민(남) 신준섭(남) 허태환(남) 남고선(여)\n성진준(남) 권혜리(여) 임지연(여) 배수지(여) 정수정(여)\n김태희(여) 송혜교(여) 전지현(여) 신민아(여) 한효주(여)";
+            } else {
+                // 단성 예시 데이터 (성비 분석 우회)
+                sampleText = "김도연 박민준 이선우 최서진 정하윤 강우빈 조예준 한지민 임채원 신지후 백승현 권서준 오지율 황다은 송우진 유하은 고건우 윤성민 배지훈 정다은";
+            }
+            document.getElementById('rawInput').value = sampleText;
+            analyzeInput();
+            showNotification('📋 샘플 데이터가 입력되었습니다.', '✨');
+        }
+
+        // 입력창 클리어
+        function clearStudents() {
+            document.getElementById('rawInput').value = "";
+            analyzeInput();
+            resetView();
+        }
+
+        // 입력 분석 기능 (성별 추출 및 카운팅)
+        function analyzeInput() {
+            const text = document.getElementById('rawInput').value.trim();
+            if (!text) {
+                updateBadges(0, 0, 0);
+                return;
+            }
+
+            const rawStudents = text.split(/[\s,\n]+/).filter(name => name.trim() !== '');
+            let maleCount = 0;
+            let femaleCount = 0;
+
+            rawStudents.forEach(item => {
+                const parsed = parseStudentNameAndGender(item);
+                if (parsed.gender === '남') maleCount++;
+                else if (parsed.gender === '여') femaleCount++;
+            });
+
+            updateBadges(rawStudents.length, maleCount, femaleCount);
+        }
+
+        // 배지 엘리먼트들 갱신
+        function updateBadges(total, male, female) {
+            document.getElementById('studentCountBadge').innerHTML = `입력된 학생 수: <strong class="text-teal-600">${total}</strong>명`;
+            document.getElementById('maleCount').textContent = male;
+            document.getElementById('femaleCount').textContent = female;
+        }
+
+        // 학생 개별 명에서 이름과 성별 속성 파싱
+        function parseStudentNameAndGender(rawName) {
+            const genderRegex = /[\(\[\{](남|여|M|F|m|f)[\)\]\}]$/;
+            let gender = '미지정';
+            let cleanName = rawName.trim();
+
+            const match = cleanName.match(genderRegex);
+            if (match) {
+                const rawGender = match[1].toLowerCase();
+                if (rawGender === '남' || rawGender === 'm') {
+                    gender = '남';
+                } else if (rawGender === '여' || rawGender === 'f') {
+                    gender = '여';
+                }
+                cleanName = cleanName.replace(genderRegex, '');
+            }
+            return { name: cleanName, gender: gender };
+        }
+
+        // 역할 템플릿 변경 핸들러 (커스텀 컨테이너 제어)
+        function handleRoleTemplateChange() {
+            const selectValue = document.getElementById('roleTemplate').value;
+            const customContainer = document.getElementById('roleCustomContainer');
+            const customInput = document.getElementById('customRolesInput');
+
+            if (selectValue === 'none') {
+                customContainer.classList.add('hidden');
+                customInput.value = '';
+            } else {
+                customContainer.classList.remove('hidden');
+                // 해당 템플릿 내용을 텍스트 필드에 줄바꿈으로 자동 맵핑하여 편집 가능하게 유도
+                customInput.value = PRESET_ROLES[selectValue].join('\n');
+            }
+        }
+
+        // 기만 조건 변경 라벨 수정
+        function toggleCriteriaLabel() {
+            const criteria = document.getElementById('groupCriteria').value;
+            const label = document.getElementById('criteriaValueLabel');
+            if (criteria === 'groupCount') {
+                label.textContent = "🎯 목표 모둠 수";
+            } else {
+                label.textContent = "🎯 모둠당 학생 수";
+            }
+        }
+
+        // 뷰 초기화
+        function resetView() {
+            document.getElementById('emptyPanel').classList.remove('hidden');
+            document.getElementById('resultTools').classList.add('hidden');
+            document.getElementById('swapGuide').classList.add('hidden');
+            document.getElementById('viewTabs').classList.add('hidden');
+            document.getElementById('view-card').classList.add('hidden');
+            document.getElementById('view-layout').classList.add('hidden');
+            document.getElementById('groupTotalBadge').classList.add('hidden');
+            generatedGroups = [];
+            selectedStudentForSwap = null;
+        }
+
+        // 커스텀 가상 알림 알럿창
+        function showNotification(message, icon = '✨') {
+            const alertBox = document.getElementById('customAlert');
+            const alertMsg = document.getElementById('alertMessage');
+            const alertIcon = document.getElementById('alertIcon');
+
+            alertIcon.textContent = icon;
+            alertMsg.textContent = message;
+            
+            alertBox.classList.remove('hidden');
+            alertBox.classList.add('opacity-100');
+
+            setTimeout(() => {
+                alertBox.classList.add('opacity-0');
+                setTimeout(() => {
+                    alertBox.classList.add('hidden');
+                    alertBox.classList.remove('opacity-0');
+                }, 300);
+            }, 3000);
+        }
+
+        // 탭 뷰 전환
+        function switchView(viewName) {
+            activeTab = viewName;
+            const cardView = document.getElementById('view-card');
+            const layoutView = document.getElementById('view-layout');
+            const tabCard = document.getElementById('tabBtn-card');
+            const tabLayout = document.getElementById('tabBtn-layout');
+
+            if (viewName === 'card') {
+                cardView.classList.remove('hidden');
+                layoutView.classList.add('hidden');
+                
+                tabCard.className = "border-b-2 border-teal-600 text-teal-600 py-2.5 px-1 font-bold text-sm flex items-center gap-1.5";
+                tabLayout.className = "border-b-2 border-transparent text-slate-500 hover:text-slate-700 py-2.5 px-1 font-bold text-sm flex items-center gap-1.5";
+            } else {
+                cardView.classList.add('hidden');
+                layoutView.classList.remove('hidden');
+
+                tabCard.className = "border-b-2 border-transparent text-slate-500 hover:text-slate-700 py-2.5 px-1 font-bold text-sm flex items-center gap-1.5";
+                tabLayout.className = "border-b-2 border-teal-600 text-teal-600 py-2.5 px-1 font-bold text-sm flex items-center gap-1.5";
+                
+                renderLayoutView();
+            }
+        }
+
+        // ==========================================
+        //  핵심 로직: 모둠 생성기 메인 알고리즘
+        // ==========================================
+        function buildGroups() {
+            const text = document.getElementById('rawInput').value.trim();
+            if (!text) {
+                showNotification('학생 이름을 입력해주세요!', '⚠️');
+                return;
+            }
+
+            // 학생 리스트 파싱
+            const rawTokens = text.split(/[\s,\n]+/).filter(name => name.trim() !== '');
+            studentList = rawTokens.map((token, idx) => {
+                const parsed = parseStudentNameAndGender(token);
+                return {
+                    id: `student-${idx}`,
+                    name: parsed.name,
+                    gender: parsed.gender
+                };
+            });
+
+            const studentCount = studentList.length;
+            const criteria = document.getElementById('groupCriteria').value;
+            const criteriaValue = parseInt(document.getElementById('criteriaValue').value);
+
+            if (isNaN(criteriaValue) || criteriaValue < 1) {
+                showNotification('설정 기준값을 확인해 주세요.', '⚠️');
+                return;
+            }
+
+            // 생성해야 하는 총 모둠 개수 산출
+            let targetGroupCount = 1;
+            if (criteria === 'groupCount') {
+                targetGroupCount = criteriaValue;
+            } else {
+                targetGroupCount = Math.ceil(studentCount / criteriaValue);
+            }
+
+            if (targetGroupCount > studentCount) {
+                showNotification('모둠 수가 학생 수보다 클 수 없습니다.', '⚠️');
+                return;
+            }
+
+            // 기피 조합 파싱
+            const exclusionInput = document.getElementById('exclusionInput').value.trim();
+            const exclusionPairs = [];
+            if (exclusionInput) {
+                const pairs = exclusionInput.split(',');
+                pairs.forEach(pair => {
+                    const names = pair.split('-').map(n => n.trim());
+                    if (names.length === 2) {
+                        exclusionPairs.push(names);
+                    }
+                });
+            }
+
+            // 남녀 성비 균형 옵션 여부
+            const balanceGender = document.getElementById('balanceGender').checked;
+
+            // 알고리즘 작동 및 안전장치 루프
+            let success = false;
+            let currentTry = 0;
+            const maxTries = 100;
+            let tempGroups = [];
+
+            while (!success && currentTry < maxTries) {
+                currentTry++;
+                tempGroups = distributeStudents(studentList, targetGroupCount, balanceGender);
+                
+                // 기피 학생들이 같은 조에 들어갔는지 검사
+                let violated = false;
+                for (let group of tempGroups) {
+                    for (let pair of exclusionPairs) {
+                        const hasFirst = group.some(s => s.name === pair[0]);
+                        const hasSecond = group.some(s => s.name === pair[1]);
+                        if (hasFirst && hasSecond) {
+                            violated = true;
+                            break;
+                        }
+                    }
+                    if (violated) break;
+                }
+
+                if (!violated) {
+                    success = true;
+                }
+            }
+
+            if (!success && exclusionPairs.length > 0) {
+                showNotification('⚠️ 기피 방지 조건이 일부 어긋났습니다. 조건이 많을 경우 수동으로 조정해주세요!', '⚠️');
+            }
+
+            // 편집기에서 맞춤형 역할 데이터 수집
+            const roleTemplate = document.getElementById('roleTemplate').value;
+            let roles = [];
+            if (roleTemplate !== 'none') {
+                const customRolesText = document.getElementById('customRolesInput').value.trim();
+                if (customRolesText) {
+                    // 줄바꿈 단위로 쪼개고 빈값 제거
+                    roles = customRolesText.split('\n').map(r => r.trim()).filter(r => r !== '');
+                }
+            }
+
+            // 모둠 내 역할 분배 진행
+            tempGroups.forEach(group => {
+                const innerGroup = [...group];
+                innerGroup.forEach((student, idx) => {
+                    if (roles.length > 0) {
+                        student.role = roles[idx % roles.length];
+                    } else {
+                        student.role = null;
+                    }
+                });
+            });
+
+            generatedGroups = tempGroups;
+            selectedStudentForSwap = null;
+
+            // UI 갱신 적용
+            document.getElementById('emptyPanel').classList.add('hidden');
+            document.getElementById('resultTools').classList.remove('hidden');
+            document.getElementById('swapGuide').classList.remove('hidden');
+            document.getElementById('viewTabs').classList.remove('hidden');
+            
+            const badge = document.getElementById('groupTotalBadge');
+            badge.textContent = `${generatedGroups.length}개 모둠`;
+            badge.classList.remove('hidden');
+
+            switchView('card');
+            renderCardView();
+            showNotification('🎲 모둠이 공정하게 새로 구성되었습니다!', '🎉');
+        }
+
+        // 학생 분배 서브 루틴
+        function distributeStudents(students, totalGroups, balanceGender) {
+            let arrayToShuffle = [...students];
+            const groups = Array.from({ length: totalGroups }, () => []);
+
+            if (balanceGender) {
+                const males = arrayToShuffle.filter(s => s.gender === '남');
+                const females = arrayToShuffle.filter(s => s.gender === '여');
+                const others = arrayToShuffle.filter(s => s.gender === '미지정');
+
+                shuffleArray(males);
+                shuffleArray(females);
+                shuffleArray(others);
+
+                let groupIdx = 0;
+                
+                males.forEach(male => {
+                    groups[groupIdx % totalGroups].push(male);
+                    groupIdx++;
+                });
+
+                females.forEach(female => {
+                    groups[groupIdx % totalGroups].push(female);
+                    groupIdx++;
+                });
+
+                others.forEach(other => {
+                    groups[groupIdx % totalGroups].push(other);
+                    groupIdx++;
+                });
+
+            } else {
+                shuffleArray(arrayToShuffle);
+                arrayToShuffle.forEach((student, idx) => {
+                    groups[idx % totalGroups].push(student);
+                });
+            }
+
+            return groups;
+        }
+
+        // Fisher-Yates 무작위 셔플 알고리즘
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // ==========================================
+        //  UI 렌더링 함수들
+        // ==========================================
+        
+        // 1. 일반 카드 뷰 렌더링
+        function renderCardView() {
+            const container = document.getElementById('view-card');
+            container.innerHTML = '';
+
+            generatedGroups.forEach((group, gIdx) => {
+                const card = document.createElement('div');
+                card.className = "bg-white border-2 border-slate-200 hover:border-teal-500 rounded-2xl shadow-sm hover:shadow-md transition p-5 flex flex-col gap-4 print-card relative";
+                
+                const males = group.filter(s => s.gender === '남').length;
+                const females = group.filter(s => s.gender === '여').length;
+                const ratioText = (males > 0 || females > 0) ? `(남:${males}/여:${females})` : '';
+
+                let innerHtml = `
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
+                        <h3 class="font-extrabold text-teal-700 text-lg">${gIdx + 1}모둠</h3>
+                        <span class="text-xxs text-slate-400 font-bold bg-slate-100 px-2 py-0.5 rounded-full">${group.length}명 배정 ${ratioText}</span>
+                    </div>
+                    <ul class="flex-grow space-y-2">
+                `;
+
+                group.forEach(student => {
+                    const isSelected = selectedStudentForSwap && selectedStudentForSwap.id === student.id;
+                    const selectedClass = isSelected ? 'bg-indigo-100 border-indigo-400 text-indigo-900 ring-2 ring-indigo-500 scale-95' : 'bg-slate-50 border-slate-100 hover:bg-teal-50 hover:border-teal-200';
+                    
+                    let genderBadge = '';
+                    if (student.gender === '남') {
+                        genderBadge = '<span class="text-xxs text-blue-500 font-extrabold bg-blue-50 px-1 py-0.5 rounded ml-1">남</span>';
+                    } else if (student.gender === '여') {
+                        genderBadge = '<span class="text-xxs text-rose-500 font-extrabold bg-rose-50 px-1 py-0.5 rounded ml-1">여</span>';
+                    }
+
+                    innerHtml += `
+                        <li onclick="handleStudentClick('${student.id}')" 
+                            class="flex flex-col p-2.5 rounded-xl border ${selectedClass} cursor-pointer transition-all duration-150 transform active:scale-95">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-slate-800 text-sm">${student.name}${genderBadge}</span>
+                            </div>
+                            ${student.role ? `<div class="text-xxs text-slate-500 mt-1.5 font-medium border-t border-slate-200/50 pt-1 flex items-center gap-0.5"><span class="text-teal-600">▪</span> ${student.role}</div>` : ''}
+                        </li>
+                    `;
+                });
+
+                innerHtml += `</ul>`;
+                card.innerHTML = innerHtml;
+                container.appendChild(card);
+            });
+        }
+
+        // 2. 실습실 좌석 배치 뷰 렌더링
+        function renderLayoutView() {
+            const gridContainer = document.getElementById('layoutGrid');
+            const cols = parseInt(document.getElementById('layoutCols').value);
+            gridContainer.innerHTML = '';
+
+            gridContainer.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+            generatedGroups.forEach((group, gIdx) => {
+                const tableBox = document.createElement('div');
+                tableBox.className = "bg-white border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-4 shadow-inner relative flex flex-col justify-between print-card min-h-[160px]";
+
+                const males = group.filter(s => s.gender === '남').length;
+                const females = group.filter(s => s.gender === '여').length;
+                const ratioText = (males > 0 || females > 0) ? `(남:${males}/여:${females})` : '';
+
+                let innerHtml = `
+                    <div class="text-center pb-2 border-b border-slate-100 mb-2">
+                        <span class="bg-indigo-50 border border-indigo-100 text-indigo-800 text-xs font-extrabold px-3 py-1 rounded-full">🔧 ${gIdx + 1}번 작업대 ${ratioText}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                `;
+
+                group.forEach(student => {
+                    const isSelected = selectedStudentForSwap && selectedStudentForSwap.id === student.id;
+                    const selectedClass = isSelected ? 'bg-indigo-100 border-indigo-400 text-indigo-900 ring-2' : 'bg-slate-50/80 border-slate-200';
+
+                    let genderBadge = '';
+                    if (student.gender === '남') {
+                        genderBadge = '<span class="text-[9px] text-blue-500 font-bold bg-blue-50 px-0.5 rounded">남</span>';
+                    } else if (student.gender === '여') {
+                        genderBadge = '<span class="text-[9px] text-rose-500 font-bold bg-rose-50 px-0.5 rounded">여</span>';
+                    }
+
+                    innerHtml += `
+                        <div onclick="handleStudentClick('${student.id}')" 
+                             class="flex items-center justify-between p-2 rounded-lg border ${selectedClass} text-center cursor-pointer text-xs font-bold truncate transition-all active:scale-95 select-none"
+                             title="${student.name}${student.role ? ` (${student.role})` : ''}">
+                             <span class="truncate text-slate-700">${student.name}</span>
+                             ${genderBadge}
+                        </div>
+                    `;
+                });
+
+                innerHtml += `</div>`;
+                tableBox.innerHTML = innerHtml;
+                gridContainer.appendChild(tableBox);
+            });
+        }
+
+        // ==========================================
+        //  수동 세부 스왑(자리 바꾸기) 비즈니스 로직
+        // ==========================================
+        function handleStudentClick(studentId) {
+            let foundStudent = null;
+            let foundGroupIdx = -1;
+            let foundStudentIdx = -1;
+
+            generatedGroups.forEach((group, gIdx) => {
+                group.forEach((student, sIdx) => {
+                    if (student.id === studentId) {
+                        foundStudent = student;
+                        foundGroupIdx = gIdx;
+                        foundStudentIdx = sIdx;
+                    }
+                });
+            });
+
+            if (!foundStudent) return;
+
+            if (selectedStudentForSwap === null) {
+                selectedStudentForSwap = {
+                    id: foundStudent.id,
+                    name: foundStudent.name,
+                    groupIdx: foundGroupIdx,
+                    studentIdx: foundStudentIdx
+                };
+                showNotification(`🔄 [${foundStudent.name}] 교체 대기중... 다음 바꿀 상대를 누르세요!`, '🤝');
+                if (activeTab === 'card') renderCardView();
+                else renderLayoutView();
+            } else {
+                if (selectedStudentForSwap.id === foundStudent.id) {
+                    selectedStudentForSwap = null;
+                    showNotification('선택이 해제되었습니다.', 'ℹ️');
+                    if (activeTab === 'card') renderCardView();
+                    else renderLayoutView();
+                    return;
+                }
+
+                const s1 = selectedStudentForSwap;
+                const s2 = {
+                    id: foundStudent.id,
+                    name: foundStudent.name,
+                    groupIdx: foundGroupIdx,
+                    studentIdx: foundStudentIdx
+                };
+
+                const tempRole1 = generatedGroups[s1.groupIdx][s1.studentIdx].role;
+                const tempRole2 = generatedGroups[s2.groupIdx][s2.studentIdx].role;
+
+                const tempStudent = generatedGroups[s1.groupIdx][s1.studentIdx];
+                generatedGroups[s1.groupIdx][s1.studentIdx] = generatedGroups[s2.groupIdx][s2.studentIdx];
+                generatedGroups[s2.groupIdx][s2.studentIdx] = tempStudent;
+
+                generatedGroups[s1.groupIdx][s1.studentIdx].role = tempRole1;
+                generatedGroups[s2.groupIdx][s2.studentIdx].role = tempRole2;
+
+                selectedStudentForSwap = null;
+                showNotification(`✨ ${s1.name} ↔️ ${s2.name} 자리가 교체되었습니다!`, '🎉');
+
+                if (activeTab === 'card') renderCardView();
+                else renderLayoutView();
+            }
+        }
+
+        // ==========================================
+        //  내보내기 및 부가 유틸리티
+        // ==========================================
+        
+        function copyToClipboard() {
+            if (generatedGroups.length === 0) return;
+            
+            let textOutput = "★ [기술·가정 실습 모둠 편성 결과] ★\n\n";
+            generatedGroups.forEach((group, idx) => {
+                textOutput += `■ ${idx + 1}모둠\n`;
+                group.forEach(student => {
+                    const roleText = student.role ? `(${student.role})` : '';
+                    const genderText = student.gender !== '미지정' ? `[${student.gender}]` : '';
+                    textOutput += ` - ${student.name}${genderText} ${roleText}\n`;
+                });
+                textOutput += "\n";
+            });
+
+            const tempTextArea = document.createElement("textarea");
+            tempTextArea.value = textOutput;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+                showNotification('📋 텍스트가 클립보드에 깔끔하게 복사되었습니다!', '✅');
+            } catch (err) {
+                showNotification('복사에 실패했습니다. 수동으로 복사해주세요.', '❌');
+            }
+            document.body.removeChild(tempTextArea);
+        }
+
+        function exportToCSV() {
+            if (generatedGroups.length === 0) return;
+
+            let csvContent = "\ufeff"; 
+            csvContent += "모둠,이름,성별,배정된 실습 역할\n";
+
+            generatedGroups.forEach((group, gIdx) => {
+                group.forEach(student => {
+                    const role = student.role ? student.role.replace(/,/g, ' ') : '';
+                    csvContent += `"${gIdx + 1}모둠","${student.name}","${student.gender}","${role}"\n`;
+                });
+            });
+
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            
+            const today = new Date();
+            const dateStr = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
+            
+            link.setAttribute("href", url);
+            link.setAttribute("download", `기가실습_모둠구성_${dateStr}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showNotification('💾 CSV 엑셀용 파일로 변환되어 다운로드되었습니다!', '✅');
+        }
+    </script>
+</body>
+</html>
